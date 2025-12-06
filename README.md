@@ -97,18 +97,57 @@ English_Software/
 
 ## ⚠️ Solución de Problemas
 
-**Anki no se conecta:**
+### 🧪 Script de Prueba Rápida
+
+Antes de usar la aplicación completa, ejecuta este script para verificar que todo esté configurado:
+
+```bash
+cd server
+node test-anki.js
+```
+
+Este script verificará:
+- ✅ Conexión con AnkiConnect
+- ✅ Modelos disponibles
+- ✅ Decks existentes
+- ✅ Creación de tarjetas de prueba
+
+### Problemas Comunes
+
+**❌ "Cannot connect to Anki":**
 - Asegúrate de que Anki esté abierto
-- Verifica que AnkiConnect esté instalado
-- Reinicia Anki
+- Verifica que AnkiConnect esté instalado (código: 2055492159)
+- Reinicia Anki completamente
+- Verifica que el puerto 8765 no esté bloqueado
 
-**Error de API:**
-- Verifica que tu OpenAI API Key sea válida
+**❌ "model was not found":**
+- El sistema detecta automáticamente modelos en inglés y español
+- Si usas un modelo personalizado, verifica que tenga campos "Front" y "Back"
+- Ver documentación completa en `ANKI_SETUP.md`
+
+**❌ Error al crear tarjetas con audio:**
+- Ver `ANKI_FIX.md` para detalles de la corrección implementada
+- Verifica que los archivos de audio se generen en `server/uploads/`
+- Revisa los logs del servidor para ver mensajes detallados
+
+**❌ Error de API de OpenAI:**
+- Verifica que tu OpenAI API Key sea válida en `server/.env`
 - Asegúrate de tener créditos en tu cuenta de OpenAI
+- Revisa que estés usando el modelo correcto (gpt-4o-mini recomendado)
 
-**Micrófono no funciona:**
+**❌ Micrófono no funciona:**
 - Permite el acceso al micrófono en tu navegador
 - Usa HTTPS o localhost
+- Verifica que tu micrófono esté conectado y funcionando
+
+### 📚 Documentación Adicional
+
+- `QUICKSTART.md` - Guía de inicio rápido
+- `SETUP.md` - Configuración detallada
+- `ANKI_SETUP.md` - Configuración completa de Anki
+- `ANKI_FIX.md` - Correcciones recientes de integración
+- `PROJECT_STRUCTURE.md` - Estructura del proyecto
+- `RESPONSIVE.md` - Diseño responsive
 
 ## 📄 Licencia
 

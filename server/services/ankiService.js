@@ -3,26 +3,82 @@ import axios from 'axios';
 const ANKI_CONNECT_URL = process.env.ANKI_CONNECT_URL || 'http://localhost:8765';
 
 /**
- * Send a request to AnkiConnect
+ * Send a request to AnkiConnect with retry logic
  */
-async function invoke(action, params = {}) {
-    try {
-        const response = await axios.post(ANKI_CONNECT_URL, {
-            action,
-            version: 6,
-            params
-        });
+async function invoke(action, params = {}, retries = 2) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+            console.log(`🔌 [ankiService] Enviando acción: ${action} (intento ${attempt + 1}/${retries + 1})`);
 
-        if (response.data.error) {
-            throw new Error(response.data.error);
-        }
+            const response = await axios.post(ANKI_CONNECT_URL, {
+                action,
+                version: 6,
+                params
+            }, {
+                timeout: 10000, // 10 segundos timeout (más tiempo para audio)
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
 
-        return response.data.result;
-    } catch (error) {
-        if (error.code === 'ECONNREFUSED') {
-            throw new Error('Cannot connect to Anki. Please ensure Anki is running with AnkiConnect installed.');
+            if (response.data.error) {
+                console.error(`❌ [ankiService] Error de AnkiConnect: ${response.data.error}`);
+                throw new Error(`AnkiConnect error: ${response.data.error}`);
+            }
+
+            console.log(`✅ [ankiService] Acción ${action} completada exitosamente`);
+            return response.data.result;
+
+        } catch (error) {
+            const isLastAttempt = attempt === retries;
+
+            // Errores de conexión
+            if (error.code === 'ECONNREFUSED') {
+                console.error(`❌ [ankiService] No se puede conectar a Anki (puerto 8765)`);
+                throw new Error('❌ No se puede conectar a Anki.\n\n' +
+                    '✅ Soluciones:\n' +
+                    '1. Abre Anki Desktop\n' +
+                    '2. Verifica que AnkiConnect esté instalado (código: 2055492159)\n' +
+                    '3. Reinicia Anki completamente\n' +
+                    '4. Verifica que el puerto 8765 no esté bloqueado');
+            }
+
+            // Error de reset de conexión
+            if (error.code === 'ECONNRESET') {
+                console.error(`❌ [ankiService] Conexión cerrada por Anki (ECONNRESET)`);
+
+                if (!isLastAttempt) {
+                    console.log(`🔄 [ankiService] Reintentando en 1 segundo...`);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    continue; // Reintentar
+                }
+
+                throw new Error('❌ Anki cerró la conexión inesperadamente.\n\n' +
+                    '✅ Soluciones:\n' +
+                    '1. Cierra y vuelve a abrir Anki\n' +
+                    '2. Verifica la configuración de CORS en AnkiConnect\n' +
+                    '3. Asegúrate de que no haya firewall bloqueando el puerto 8765\n' +
+                    '4. Intenta desinstalar y reinstalar AnkiConnect');
+            }
+
+            // Timeout
+            if (error.code === 'ETIMEDOUT' || error.code === 'ECONNABORTED') {
+                console.error(`❌ [ankiService] Timeout al conectar con Anki`);
+
+                if (!isLastAttempt) {
+                    console.log(`🔄 [ankiService] Reintentando...`);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    continue;
+                }
+
+                throw new Error('❌ Timeout al conectar con Anki.\n\n' +
+                    'Anki está muy lento o no responde. Reinicia Anki.');
+            }
+
+            // Otros errores
+            console.error(`❌ [ankiService] Error desconocido:`, error.message);
+            throw error;
         }
-        throw error;
     }
 }
 
@@ -114,23 +170,24 @@ export async function createVocabularyCard({
     audioData,
     deckName = 'English::Vocabulary'
 }) {
+    console.log('🃏 [ankiService] Iniciando creación de tarjeta de vocabulario...');
+    console.log('🃏 [ankiService] Palabra:', word);
+    console.log('🃏 [ankiService] Deck:', deckName);
+
     // Ensure deck exists
     await createDeck(deckName);
-
-    // Store audio if provided
-    if (audioData) {
-        await storeMediaFile(audioFilename, audioData);
-    }
+    console.log('✅ [ankiService] Deck verificado/creado');
 
     // Get the correct model name
     const modelName = await getBasicModelName();
+    console.log('✅ [ankiService] Modelo detectado:', modelName);
 
-    // Create note
+    // Create note with audio embedded
     const note = {
         deckName,
         modelName,
         fields: {
-            Front: `${word}${audioFilename ? `<br>[sound:${audioFilename}]` : ''}`,
+            Front: word,
             Back: `<b>Translation:</b> ${translation}<br><br><b>Context:</b> ${context}<br><br><b>Example:</b> ${example}`
         },
         tags: ['vocab', 'generated'],
@@ -139,7 +196,21 @@ export async function createVocabularyCard({
         }
     };
 
-    return await addNote(note);
+    // Add audio if provided using AnkiConnect's audio field
+    if (audioData && audioFilename) {
+        console.log('🎵 [ankiService] Agregando audio a la tarjeta...');
+        note.audio = [{
+            data: audioData,
+            filename: audioFilename,
+            fields: ['Front']
+        }];
+    }
+
+    console.log('📤 [ankiService] Enviando nota a Anki...');
+    const result = await addNote(note);
+    console.log('✅ [ankiService] Tarjeta creada con ID:', result);
+
+    return result;
 }
 
 /**
@@ -155,25 +226,22 @@ export async function createSpeakingCard({
     correctedAudioData,
     deckName = 'English::Speaking'
 }) {
-    await createDeck(deckName);
+    console.log('🃏 [ankiService] Iniciando creación de tarjeta de speaking...');
+    console.log('🃏 [ankiService] Deck:', deckName);
 
-    // Store audio files
-    if (originalAudioData) {
-        await storeMediaFile(originalAudioFilename, originalAudioData);
-    }
-    if (correctedAudioData) {
-        await storeMediaFile(correctedAudioFilename, correctedAudioData);
-    }
+    await createDeck(deckName);
+    console.log('✅ [ankiService] Deck verificado/creado');
 
     // Get the correct model name
     const modelName = await getBasicModelName();
+    console.log('✅ [ankiService] Modelo detectado:', modelName);
 
     const note = {
         deckName,
         modelName,
         fields: {
-            Front: `<b>Your attempt:</b><br>${original}${originalAudioFilename ? `<br>[sound:${originalAudioFilename}]` : ''}`,
-            Back: `<b>Corrected:</b><br>${corrected}${correctedAudioFilename ? `<br>[sound:${correctedAudioFilename}]` : ''}<br><br><b>Explanation:</b><br>${explanation}`
+            Front: `<b>Your attempt:</b><br>${original}`,
+            Back: `<b>Corrected:</b><br>${corrected}<br><br><b>Explanation:</b><br>${explanation}`
         },
         tags: ['speaking', 'correction'],
         options: {
@@ -181,7 +249,36 @@ export async function createSpeakingCard({
         }
     };
 
-    return await addNote(note);
+    // Add audio files using AnkiConnect's audio field
+    const audioFiles = [];
+
+    if (originalAudioData && originalAudioFilename) {
+        console.log('🎵 [ankiService] Agregando audio original...');
+        audioFiles.push({
+            data: originalAudioData,
+            filename: originalAudioFilename,
+            fields: ['Front']
+        });
+    }
+
+    if (correctedAudioData && correctedAudioFilename) {
+        console.log('🎵 [ankiService] Agregando audio corregido...');
+        audioFiles.push({
+            data: correctedAudioData,
+            filename: correctedAudioFilename,
+            fields: ['Back']
+        });
+    }
+
+    if (audioFiles.length > 0) {
+        note.audio = audioFiles;
+    }
+
+    console.log('📤 [ankiService] Enviando nota a Anki...');
+    const result = await addNote(note);
+    console.log('✅ [ankiService] Tarjeta creada con ID:', result);
+
+    return result;
 }
 
 export default {
