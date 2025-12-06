@@ -117,7 +117,8 @@ router.post('/speech-to-card', async (req, res) => {
             corrected,
             explanation,
             originalAudioFilename,
-            correctedAudioFilename
+            correctedAudioFilename,
+            deckName // Recibimos el deckName desde el cliente
         } = req.body;
 
         // Read audio files and convert to base64
@@ -135,7 +136,8 @@ router.post('/speech-to-card', async (req, res) => {
             originalAudioFilename,
             correctedAudioFilename,
             originalAudioData,
-            correctedAudioData
+            correctedAudioData,
+            deckName // Pasamos el deckName al servicio
         });
 
         res.json({ success: true, noteId });

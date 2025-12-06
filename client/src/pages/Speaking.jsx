@@ -78,12 +78,24 @@ export default function Speaking() {
         setSaving(true);
 
         try {
+            // Leer configuración
+            const savedConfig = localStorage.getItem('ankiConfig');
+            let deckName = 'English::Speaking'; // Valor por defecto
+
+            if (savedConfig) {
+                const config = JSON.parse(savedConfig);
+                if (config.speaking && config.speaking.deck) {
+                    deckName = config.speaking.deck;
+                }
+            }
+
             await analyzeAPI.speechToCard({
                 original: result.transcription,
                 corrected: result.analysis.corrected,
                 explanation: result.analysis.explanation,
                 originalAudioFilename: result.originalAudioFilename,
-                correctedAudioFilename: result.correctedAudioFilename
+                correctedAudioFilename: result.correctedAudioFilename,
+                deckName
             });
 
             setSaved(true);
