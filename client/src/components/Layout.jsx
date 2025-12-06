@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Mic, MessageCircle, Home } from 'lucide-react';
+import { BookOpen, Mic, MessageCircle, Home, Settings } from 'lucide-react';
 import './Layout.css';
 
 const navigation = [
@@ -7,6 +7,7 @@ const navigation = [
     { name: 'Texto a Tarjeta', path: '/text-capture', icon: BookOpen },
     { name: 'Práctica de Speaking', path: '/speaking', icon: Mic },
     { name: 'Conversación', path: '/conversation', icon: MessageCircle },
+    { name: 'Configuración', path: '/settings', icon: Settings },
 ];
 
 export default function Layout({ children }) {

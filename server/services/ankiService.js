@@ -133,6 +133,13 @@ export async function getModelNames() {
 }
 
 /**
+ * Get field names for a specific model
+ */
+export async function getModelFieldNames(modelName) {
+    return await invoke('modelFieldNames', { modelName });
+}
+
+/**
  * Get the correct Basic model name (supports English and Spanish Anki)
  */
 async function getBasicModelName() {
@@ -285,6 +292,7 @@ export default {
     checkConnection,
     getDeckNames,
     getModelNames,
+    getModelFieldNames,
     createDeck,
     addNote,
     storeMediaFile,

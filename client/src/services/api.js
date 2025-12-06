@@ -21,6 +21,16 @@ export const ankiAPI = {
         return response.data;
     },
 
+    getModels: async () => {
+        const response = await api.get('/api/anki/models');
+        return response.data;
+    },
+
+    getModelFields: async (modelName) => {
+        const response = await api.get(`/api/anki/models/${encodeURIComponent(modelName)}/fields`);
+        return response.data;
+    },
+
     createVocabularyCard: async (data) => {
         const response = await api.post('/api/anki/vocabulary-card', data);
         return response.data;

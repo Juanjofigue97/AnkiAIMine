@@ -28,6 +28,31 @@ router.get('/decks', async (req, res) => {
 });
 
 /**
+ * Get all model names
+ */
+router.get('/models', async (req, res) => {
+    try {
+        const models = await ankiService.getModelNames();
+        res.json({ models });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * Get fields for a specific model
+ */
+router.get('/models/:modelName/fields', async (req, res) => {
+    try {
+        const { modelName } = req.params;
+        const fields = await ankiService.getModelFieldNames(modelName);
+        res.json({ fields });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
  * Create a vocabulary card
  */
 router.post('/vocabulary-card', async (req, res) => {
