@@ -1,6 +1,6 @@
 import express from 'express';
 import { upload } from '../config/multer.js';
-import openaiService from '../services/openaiService.js';
+import aiService from '../services/aiService.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -34,7 +34,7 @@ router.post('/chat', async (req, res) => {
         history.push({ role: 'user', content: message });
 
         // Get AI response
-        const response = await openaiService.chatConversation(history);
+        const response = await aiService.chatConversation(history);
 
         // Add assistant response
         history.push({ role: 'assistant', content: response });
@@ -69,7 +69,7 @@ router.post('/voice-chat', upload.single('audio'), async (req, res) => {
         const audioPath = req.file.path;
 
         // Transcribe user's audio
-        const userMessage = await openaiService.transcribeAudio(audioPath);
+        const userMessage = await aiService.transcribeAudio(audioPath);
 
         // Get or create conversation history
         if (!conversationHistory.has(sessionId)) {
@@ -82,7 +82,7 @@ router.post('/voice-chat', upload.single('audio'), async (req, res) => {
         history.push({ role: 'user', content: userMessage });
 
         // Get AI response
-        const aiResponse = await openaiService.chatConversation(history);
+        const aiResponse = await aiService.chatConversation(history);
 
         // Add assistant response
         history.push({ role: 'assistant', content: aiResponse });
@@ -90,10 +90,10 @@ router.post('/voice-chat', upload.single('audio'), async (req, res) => {
         // Generate audio response
         const responseAudioFilename = `response_${Date.now()}.mp3`;
         const responseAudioPath = path.join(__dirname, '..', 'uploads', responseAudioFilename);
-        await openaiService.generateSpeech(aiResponse, responseAudioPath);
+        await aiService.generateSpeech(aiResponse, responseAudioPath);
 
         // Analyze user's message for errors
-        const analysis = await openaiService.analyzeSpeaking(userMessage);
+        const analysis = await aiService.analyzeSpeaking(userMessage);
 
         // Keep history manageable
         if (history.length > 20) {

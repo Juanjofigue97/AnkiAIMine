@@ -1,6 +1,6 @@
 import express from 'express';
 import { upload } from '../config/multer.js';
-import openaiService from '../services/openaiService.js';
+import aiService from '../services/aiService.js';
 import ankiService from '../services/ankiService.js';
 import path from 'path';
 import fs from 'fs';
@@ -27,15 +27,15 @@ router.post('/text', async (req, res) => {
         }
 
         // Analyze text
-        console.log('🤖 [DEBUG] Llamando a OpenAI para analizar texto...');
-        const analysis = await openaiService.analyzeText(text, selectedWord);
+        console.log('🤖 [DEBUG] Llamando a IA para analizar texto...');
+        const analysis = await aiService.analyzeText(text, selectedWord);
         console.log('✅ [DEBUG] Análisis completado:', analysis);
 
         // Generate audio for the word
         const audioFilename = `${selectedWord.replace(/\s+/g, '_')}_${Date.now()}.mp3`;
         const audioPath = path.join(__dirname, '..', 'uploads', audioFilename);
         console.log('🎵 [DEBUG] Generando audio en:', audioPath);
-        await openaiService.generateSpeech(selectedWord, audioPath);
+        await aiService.generateSpeech(selectedWord, audioPath);
         console.log('✅ [DEBUG] Audio generado correctamente');
 
         // Read audio file and convert to base64
@@ -82,15 +82,15 @@ router.post('/speech', upload.single('audio'), async (req, res) => {
         const audioPath = req.file.path;
 
         // Transcribe audio
-        const transcription = await openaiService.transcribeAudio(audioPath);
+        const transcription = await aiService.transcribeAudio(audioPath);
 
         // Analyze speaking
-        const analysis = await openaiService.analyzeSpeaking(transcription);
+        const analysis = await aiService.analyzeSpeaking(transcription);
 
         // Generate corrected audio
         const correctedAudioFilename = `corrected_${Date.now()}.mp3`;
         const correctedAudioPath = path.join(__dirname, '..', 'uploads', correctedAudioFilename);
-        await openaiService.generateSpeech(analysis.corrected, correctedAudioPath);
+        await aiService.generateSpeech(analysis.corrected, correctedAudioPath);
 
         res.json({
             success: true,
